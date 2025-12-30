@@ -1,12 +1,19 @@
 package com.example.demo.service.impl;
 
+import com.example.demo.DTOs.LoginUserDTO;
 import com.example.demo.DTOs.SignUpResponseDTO;
 import com.example.demo.DTOs.SignUpUserDTO;
 import com.example.demo.DTOs.SuccessMsgDTO;
+import com.example.demo.model.SecurityModel;
 import com.example.demo.model.UserModel;
 import com.example.demo.repository.UserRepo;
+import com.example.demo.security.JWTUtils;
 import com.example.demo.service.UserService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.sql.Timestamp;
@@ -14,8 +21,13 @@ import java.util.UUID;
 
 @Service
 public class UserService_impl implements UserService {
+    @Autowired
+    JWTUtils jwtUtils;
+    @Autowired
+    AuthenticationManager authenticationManager;
 
-
+    @Autowired
+    PasswordEncoder passwordEncoder;
     private final UserRepo userRepo;
     public UserService_impl(UserRepo userRepo){
         this.userRepo = userRepo;
@@ -24,7 +36,7 @@ public class UserService_impl implements UserService {
     public SignUpResponseDTO createUser(SignUpUserDTO signUpUserDTO) {
         UserModel userModel = new UserModel();
         userModel.setEmail(signUpUserDTO.getEmail());
-        userModel.setPassword(signUpUserDTO.getPassword());
+        userModel.setPassword(passwordEncoder.encode(signUpUserDTO.getPassword()));
         userModel.setRole(signUpUserDTO.getRole());
         userModel.setStatus(signUpUserDTO.getStatus());
         userModel.setCreated_by(signUpUserDTO.getCreated_by());
@@ -58,5 +70,17 @@ public class UserService_impl implements UserService {
     public SuccessMsgDTO deleteUser(UUID id) {
         userRepo.deleteById(id);
         return new SuccessMsgDTO("Deleted successfully");
+    }
+
+    @Override
+    public String loginUser(LoginUserDTO login) {
+        UsernamePasswordAuthenticationToken user = new UsernamePasswordAuthenticationToken(login.getEmail() , login.getPassword());
+        Authentication authentication  = authenticationManager.authenticate(user);
+        SecurityModel securityModel = (SecurityModel) authentication.getPrincipal();
+        if(securityModel.getUserModel() != null){
+            String token = jwtUtils.buildToken(securityModel.getUserModel());
+            return token;
+        }
+        return null;
     }
 }

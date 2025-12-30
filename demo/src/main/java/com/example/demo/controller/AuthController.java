@@ -1,6 +1,7 @@
 package com.example.demo.controller;
 
 
+import com.example.demo.DTOs.LoginUserDTO;
 import com.example.demo.DTOs.SignUpResponseDTO;
 import com.example.demo.DTOs.SignUpUserDTO;
 import com.example.demo.service.UserService;
@@ -19,5 +20,11 @@ public class AuthController {
     public ResponseEntity<?> createUser(@RequestBody SignUpUserDTO sign){
         SignUpResponseDTO signUpResponseDTO = userService.createUser(sign);
         return ResponseEntity.ok(signUpResponseDTO);
+    }
+
+    @PostMapping("/login")
+    public ResponseEntity<?> loginUser(@RequestBody LoginUserDTO loginUserDTO){
+        String token = userService.loginUser(loginUserDTO);
+        return ResponseEntity.ok(token);
     }
 }
